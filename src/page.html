@@ -30,7 +30,7 @@ label,.lab{display:block;font-weight:700;margin-bottom:4px}
 .b{background:transparent;border:2px solid var(--ink);padding:6px 14px;font-weight:700}
 .b[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .row.two .b{flex:1 1 140px}
-#gpsmsg{margin:0}.meter #vary{margin-top:8px;font-weight:700}
+#gpsmsg{margin:0}.hint{margin:8px 0 0;font-size:15px;line-height:1.4}.meter #vary{margin-top:8px;font-weight:700}
 .meter{background:var(--dk);color:#fff;border-radius:14px;padding:clamp(16px,2.6vw,28px);display:grid;gap:12px;align-content:space-between;overflow:hidden}
 .meter p{margin:0}
 .big{font:700 clamp(58px,10.5vw,112px)/.95 "Barlow Semi Condensed",Barlow,sans-serif;color:var(--red);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -57,7 +57,7 @@ a{color:inherit;text-underline-offset:3px}
 <div class="row"><button class="b" type="button" id="swap">⇅ <span data-t="swap"></span></button><button class="b" type="button" id="gps" hidden data-t="gps"></button></div>
 <p id="gpsmsg" role="status" hidden></p>
 <div class="f"><label for="to" data-t="to"></label><input id="to" role="combobox" aria-expanded="false" aria-controls="to-l" aria-autocomplete="list"><ul id="to-l" role="listbox" hidden></ul></div>
-<div role="group" aria-labelledby="whenl"><span class="lab" id="whenl" data-t="when"></span><div class="row two"><button class="b" type="button" id="day" data-t="day"></button><button class="b" type="button" id="night" data-t="night"></button></div></div>
+<div role="group" aria-labelledby="whenl"><span class="lab" id="whenl" data-t="when"></span><div class="row two"><button class="b" type="button" id="day" data-t="day"></button><button class="b" type="button" id="night" data-t="night"></button></div><p class="hint" data-t="nightw"></p></div>
 </form>
 <div class="meter" aria-live="polite"><p class="trip"><span id="ta"></span><span id="tb"></span></p>
 <div class="road" aria-hidden="true"><svg viewBox="0 0 520 74"><path d="M0 62H520" stroke="#5b5748" stroke-width="3"/><path d="M10 69H510" stroke="#fff" stroke-width="2" stroke-dasharray="22 16" opacity=".45"/><circle cx="8" cy="62" r="7" fill="#fff"/><path d="M505 62V30h14l-5 7 5 7h-12" fill="#ff4a36" stroke="#ff4a36" stroke-width="2"/><g transform="translate(196 6)"><path d="M4 48V33q1-7 9-9l16-3L43 6q3-4 9-4h36q8 0 11 6l8 15q9 2 9 10v15z" fill="#ffd21f"/><path d="M4 40h112v8H4z" fill="#d9a900"/><path d="M35 21 47 8q2-2 5-2h12v15zM69 6h18q5 0 7 4l6 11H69z" fill="#bfe0ea"/><rect x="58" y="-5" width="18" height="7" rx="2" fill="#fff"/><path d="M4 32h7v6H4zM109 30h7v7h-7z" fill="#fff"/><path d="M67 23v21" stroke="#a88300" stroke-width="1.5"/><circle cx="28" cy="48" r="10" fill="#0a0906" stroke="#8d8874" stroke-width="3"/><circle cx="92" cy="48" r="10" fill="#0a0906" stroke="#8d8874" stroke-width="3"/></g></svg></div>
@@ -65,7 +65,7 @@ a{color:inherit;text-underline-offset:3px}
 <div class="bars" id="bars"></div>
 <div id="flat" hidden><strong id="flatv"></strong><p class="sm" style="color:inherit" data-t="flatnote"></p></div>
 <p class="sm"><span id="near" data-t="near" hidden></span> <span id="dist"></span> <span data-t="tolls"></span></p></div>
-<section class="drv"><div><h2 data-t="driver"></h2><div class="row"><button class="b" type="button" data-say="0" data-t="s_go"></button><button class="b" type="button" data-say="1" data-t="s_fare"></button><button class="b" type="button" data-say="2" data-t="s_card"></button></div></div><p id="say" lang="ja"></p></section></div></section>
+<section class="drv"><div><h2 data-t="driver"></h2><div class="row"><button class="b" type="button" data-say="0" data-t="s_go"></button><button class="b" type="button" data-say="1" data-t="s_stop"></button><button class="b" type="button" data-say="2" data-t="s_card"></button></div></div><p id="say" lang="ja"></p></section></div></section>
 <section class="band low"><h2 data-t="notes"></h2><ul><li data-t="n1"></li><li data-t="n2"></li><li data-t="n3"></li></ul></section>
 <section class="band ft"><p class="foot"><span data-t="asm"></span> <span id="osm" hidden>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, search by <a href="https://photon.komoot.io">Photon</a>, routes by <a href="https://routing.openstreetmap.de/about.html">FOSSGIS OSRM</a> (<a href="https://www.openstreetmap.org/fixthemap">fix the map</a>).</span> Area outlines based on <a href="https://nlftp.mlit.go.jp/ksj/">National Land Numerical Information (MLIT Japan)</a>, modified.</p></section>
 <script>
@@ -87,7 +87,7 @@ function draw(){
   $('ta').textContent=name(sel.from);$('tb').textContent=name(sel.to);
   $('day').setAttribute('aria-pressed',!night);$('night').setAttribute('aria-pressed',night);
   const ja=sel.to.gps?'':sel.to.n[4]||sel.to.n[0];
-  $('say').textContent=[ja+'までお願いします。',ja+'まで、だいたいいくらですか？','クレジットカードは使えますか？'][say];
+  $('say').textContent=[ja+'までお願いします。','ここで停めてください。','クレジットカードは使えますか？'][say];
   document.querySelectorAll('[data-say]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.say===say));
   result();save();
 }
