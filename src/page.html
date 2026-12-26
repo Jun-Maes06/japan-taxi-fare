@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Japan taxi fare</title>
+<meta name="claude:search" content="A taxi fare calculator for visitors to Japan, in ten languages. Pick where you get in and out and it shows the likely metered fare in yen, a range, the breakdown, airport flat fares, and a Japanese card to show the driver. Bright yellow page with a black meter panel. Also called a cab fare estimator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&family=Barlow+Semi+Condensed:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--y:light-dark(#ffd21f,#3a2f00);--bg:light-dark(#fff,#141310);--ink:light-dark(#16140d,#f7f1dc);--mut:light-dark(#5b5748,#b9b196);--line:light-dark(#d9d4c2,#403c2e);--field:light-dark(#fff,#1d1b15);--red:#ff4a36;--dk:#16140d;--pk:light-dark(#d7301f,#ff7a68)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 Barlow,system-ui,"Hiragino Sans","Noto Sans CJK JP","Noto Sans Thai",sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,40px) max(16px,calc((100vw - 1120px)/2))}
+.top{background:var(--y)}
+header{display:flex;gap:12px 20px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:clamp(27px,4.6vw,44px);line-height:1.08;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:0 0 14px}
+button,input,select{font:inherit;color:inherit;min-height:46px;border-radius:8px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pk);outline-offset:2px}
+select,input{background:var(--field);border:2px solid var(--ink);padding:8px 12px;width:100%}
+header select{width:auto}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px}
+form{display:grid;gap:12px;align-content:start}
+label,.lab{display:block;font-weight:700;margin-bottom:4px}
+.f{position:relative}
+.f ul{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;max-height:310px;overflow:auto;background:var(--field);border:2px solid var(--ink);border-radius:8px}
+.f li{padding:10px;border-radius:5px;cursor:pointer;line-height:1.3}.f li small{display:block;color:var(--mut);font-size:13px}
+.f li[aria-selected=true]{background:var(--ink);color:var(--bg)}.f li[aria-selected=true] small{color:inherit}
+.f li.no{cursor:default;color:var(--mut)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.b{background:transparent;border:2px solid var(--ink);padding:6px 14px;font-weight:700}
+.b[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row.two .b{flex:1 1 140px}
+#gpsmsg{margin:0}
+.meter{background:var(--dk);color:#fff;border-radius:14px;padding:clamp(16px,2.6vw,28px);display:grid;gap:12px;align-content:space-between;overflow:hidden}
+.meter p{margin:0}
+.big{font:700 clamp(58px,10.5vw,112px)/.95 "Barlow Semi Condensed",Barlow,sans-serif;color:var(--red);font-variant-numeric:tabular-nums;white-space:nowrap}
+.big.msg{font-size:22px;line-height:1.35;white-space:normal;color:#fff}
+.trip{display:flex;justify-content:space-between;gap:14px;font-weight:700;line-height:1.25}.trip span:last-child{text-align:end}
+.road svg{display:block;width:100%;height:auto}
+.bars{display:grid;gap:7px}
+.bars div{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 5em;gap:10px;align-items:center;font-size:15px;line-height:1.2}
+.bars i{display:block;height:12px;background:var(--red);border-radius:2px;min-width:2px}.bars b{text-align:end;font-variant-numeric:tabular-nums}
+.sm{font-size:14px;color:#d8d2bf}
+#flat{background:#ffd21f;color:#16140d;border-radius:8px;padding:12px 14px}#flat strong{font-size:19px}
+[hidden]{display:none!important}
+.cols{grid-template-rows:auto 1fr}.meter{grid-column:2;grid-row:1/3}.drv{display:grid;gap:14px;align-content:end}.drv h2{margin-bottom:10px}
+#say{margin:0;background:var(--field);border:3px solid var(--ink);border-radius:14px;padding:clamp(18px,3vw,34px);font-weight:700;font-size:clamp(25px,3vw,36px);line-height:1.35;overflow-wrap:anywhere;font-family:"Hiragino Sans","Noto Sans CJK JP","Noto Sans JP","Yu Gothic",sans-serif}
+
+.low ul{margin:0;padding-inline-start:20px;display:grid;gap:8px;max-width:65ch}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:start;padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td small{display:block;color:var(--mut);font-size:13px}
+a{color:inherit;text-underline-offset:3px}
+.foot{color:var(--mut);font-size:14px;max-width:75ch;margin:16px 0 0}
+@media(max-width:680px){.cols{display:flex;flex-direction:column;align-items:stretch}table{font-size:14px}.bars div{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 4.6em}}
+</style></head><body>
+<section class="band top"><header><h1 data-t="title"></h1><select id="lang"></select></header>
+<div class="cols"><form id="form" autocomplete="off">
+<div class="f"><label for="from" data-t="from"></label><input id="from" role="combobox" aria-expanded="false" aria-controls="from-l" aria-autocomplete="list"><ul id="from-l" role="listbox" hidden></ul></div>
+<div class="row"><button class="b" type="button" id="swap">⇅ <span data-t="swap"></span></button><button class="b" type="button" id="gps" hidden data-t="gps"></button></div>
+<p id="gpsmsg" role="status" hidden></p>
+<div class="f"><label for="to" data-t="to"></label><input id="to" role="combobox" aria-expanded="false" aria-controls="to-l" aria-autocomplete="list"><ul id="to-l" role="listbox" hidden></ul></div>
+<div role="group" aria-labelledby="whenl"><span class="lab" id="whenl" data-t="when"></span><div class="row two"><button class="b" type="button" id="day" data-t="day"></button><button class="b" type="button" id="night" data-t="night"></button></div></div>
+</form>
+<div class="meter" aria-live="polite"><p class="trip"><span id="ta"></span><span id="tb"></span></p>
+<div class="road" aria-hidden="true"><svg viewBox="0 0 520 74"><path d="M0 62H520" stroke="#5b5748" stroke-width="3"/><path d="M10 69H510" stroke="#fff" stroke-width="2" stroke-dasharray="22 16" opacity=".45"/><circle cx="8" cy="62" r="7" fill="#fff"/><path d="M505 62V30h14l-5 7 5 7h-12" fill="#ff4a36" stroke="#ff4a36" stroke-width="2"/><g transform="translate(196 6)"><path d="M4 48V33q1-7 9-9l16-3L43 6q3-4 9-4h36q8 0 11 6l8 15q9 2 9 10v15z" fill="#ffd21f"/><path d="M4 40h112v8H4z" fill="#d9a900"/><path d="M35 21 47 8q2-2 5-2h12v15zM69 6h18q5 0 7 4l6 11H69z" fill="#bfe0ea"/><rect x="58" y="-5" width="18" height="7" rx="2" fill="#fff"/><path d="M4 32h7v6H4zM109 30h7v7h-7z" fill="#fff"/><path d="M67 23v21" stroke="#a88300" stroke-width="1.5"/><circle cx="28" cy="48" r="10" fill="#0a0906" stroke="#8d8874" stroke-width="3"/><circle cx="92" cy="48" r="10" fill="#0a0906" stroke="#8d8874" stroke-width="3"/></g></svg></div>
+<div><p id="about" data-t="est"></p><p class="big" id="big"></p><p id="range"></p></div>
+<div class="bars" id="bars"></div>
+<div id="flat" hidden><strong id="flatv"></strong><p class="sm" style="color:inherit" data-t="flatnote"></p></div>
+<p class="sm"><span id="dist"></span> <span data-t="tolls"></span></p></div>
+<section class="drv"><div><h2 data-t="driver"></h2><div class="row"><button class="b" type="button" data-say="0" data-t="s_go"></button><button class="b" type="button" data-say="1" data-t="s_fare"></button><button class="b" type="button" data-say="2" data-t="s_card"></button></div></div><p id="say" lang="ja"></p></section></div></section>
+<section class="band low"><h2 data-t="notes"></h2><ul><li data-t="n1"></li><li data-t="n2"></li><li data-t="n3"></li><li data-t="n4"></li></ul></section>
+<section class="band"><h2 data-t="rates"></h2><table><thead><tr><th data-t="area"></th><th data-t="first"></th><th data-t="each"></th><th data-t="slowh"></th></tr></thead><tbody id="rates"></tbody></table><p class="foot"><span data-t="asm"></span> <span id="osm" hidden>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, search by <a href="https://photon.komoot.io">Photon</a>, routes by <a href="https://routing.openstreetmap.de/about.html">FOSSGIS OSRM</a> (<a href="https://www.openstreetmap.org/fixthemap">fix the map</a>).</span></p></section>
+<script>
+{/*LIVE*/
+/*CODE*/
+const $=i=>document.getElementById(i),yen=n=>'¥'+n.toLocaleString('en-US'),fill=(s,o)=>s.replace(/\{(\w)\}/g,(_,k)=>o[k]);
+const byId=i=>PLACES.find(p=>p.id===i),KEY='jp-taxi-1';
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+const guess=()=>{for(const l of navigator.languages||['en']){if(/^zh/i.test(l))return/hant|tw|hk|mo/i.test(l)?'zh-Hant':'zh-Hans';const s=l.slice(0,2);if(LANGS[s])return s}return'en'};
+let lang=LANGS[saved.lang]?saved.lang:guess(),jp=japanNow(),night=typeof saved.night==='boolean'&&!LIVE?saved.night:jp.hour>=22||jp.hour<5,say=0,route=null,job=0;
+const sel={from:byId(saved.from)||byId('hnd'),to:byId(saved.to)||byId('shinjuku')};
+const t=k=>T[lang][k],name=p=>p.gps?t('here'):p.n[LANGS[lang][1]]||p.n[0];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({lang,night,from:sel.from.id,to:sel.to.id}))}catch{}};
+
+function draw(){
+  document.documentElement.lang=lang;$('lang').setAttribute('aria-label',t('lang'));
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  $('from').value=name(sel.from);$('to').value=name(sel.to);$('from').placeholder=$('to').placeholder=t('ph');
+  $('ta').textContent=name(sel.from);$('tb').textContent=name(sel.to);
+  $('day').setAttribute('aria-pressed',!night);$('night').setAttribute('aria-pressed',night);
+  const ja=sel.to.gps?'':sel.to.n[4]||sel.to.n[0];
+  $('say').textContent=[ja+'までお願いします。',ja+'まで、だいたいいくらですか？','クレジットカードは使えますか？'][say];
+  document.querySelectorAll('[data-say]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.say===say));
+  const A=Object.entries(AREAS);
+  $('rates').innerHTML=A.map(([,a])=>`<tr><td><a href="${a.src}">${a.n[LANGS[lang][1]]}</a><small>${fill(t('since'),{d:a.from})}</small></td><td>${yen(a.base[1])}<small>${a.base[0]} km</small></td><td>${a.inc} m</td><td>${Math.floor(a.sec/60)}:${String(a.sec%60).padStart(2,'0')}</td></tr>`).join('');
+  result();save();
+}
+function result(){
+  const a=sel.from,b=sel.to,line=km(a,b),area=a.area,msg=line<.05?t('same'):!area?t('none'):'';
+  for(const i of['about','range','bars','dist'])$(i).hidden=!!msg;
+  $('big').classList.toggle('msg',!!msg);
+  const flat=line<.05?0:flatFare(a,b,night);$('flat').hidden=!flat;if(flat)$('flatv').textContent=fill(t('flat'),{f:yen(flat)});
+  if(msg){$('big').textContent=msg;return}
+  const d=route?route.km:line*1.3,min=Math.max(route?route.min:0,d<25?d*2.9:72+(d-25)*1.1),e=estimate(area,d,!!route,night,jp.md),p=e.parts;
+  $('big').textContent=yen(e.total);$('range').textContent=fill(t('range'),{a:yen(e.lo),b:yen(e.hi)});
+  $('dist').textContent=`${d<10?d.toFixed(1):Math.round(d)} ${t('km')}, ${Math.max(1,Math.round(min))} ${t('min')}. ${t(route?'road':'approx')}`;
+  const rows=[['start',p.start],['dist',p.dist],['slow',p.slow],[e.winter?'winter':'nightx',p.extra]].filter(r=>r[1]>0),mx=Math.max(...rows.map(r=>r[1]));
+  $('bars').innerHTML=rows.map(r=>`<div><span>${t(r[0])}</span><i style="width:${r[1]/mx*100}%"></i><b>${yen(r[1])}</b></div>`).join('');
+}
+async function changed(){
+  route=null;const n=++job;draw();
+  const a=sel.from,b=sel.to;if(!LIVE||!a.area||km(a,b)<.05)return;
+  try{const r=await(await fetch(`https://routing.openstreetmap.de/routed-car/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=false`,{signal:AbortSignal.timeout(9000)})).json();
+    if(n===job&&r.code==='Ok'){route={km:r.routes[0].distance/1000,min:r.routes[0].duration/60};result()}}catch{} // keeps the straight-line estimate
+}
+function ward(q){const s=[q.district,q.city,q.county,q.locality,q.name].filter(Boolean).join(' ');if(/\bDaiba\b|台場/.test(s))return'Daiba';for(const w in FLAT)if(w!=='Daiba'&&[q.district,q.city,q.county].some(x=>x&&(x===w||x===w+' City'||x===FLAT[w][0]+'区')))return w;return''}
+function toPlace(f){const q=f.properties,[lon,lat]=f.geometry.coordinates,main=q.name||[q.street,q.housenumber].filter(Boolean).join(' ')||q.city||'?',p={lat,lon,osm:q.osm_type+q.osm_id,n:[main],sub:[q.street,q.district,q.city,q.state].filter((x,i,s)=>x&&x!==main&&s.indexOf(x)===i).join(', ')};p.area=areaOf(p);p.ward=p.area==='tokyo'?ward(q):'';
+  for(const a of['hnd','nrt'])if(km(p,byId(a))<2.6&&/air|空港|terminal|ターミナル/i.test(main))p.ward=byId(a).ward;return p}
+async function getPhoton(path){for(let i=0;;i++)try{const r=await fetch('https://photon.komoot.io/'+path,{signal:AbortSignal.timeout(6000)});if(!r.ok)throw 0;return(await r.json()).features}catch(e){if(i)throw e;await new Promise(f=>setTimeout(f,1200))}} // one retry
+async function photon(q,l){return(await getPhoton(`api/?q=${encodeURIComponent(q)}&limit=10&lang=${l}&bbox=122,24,146,46`)).map(toPlace)}
+
+function combo(id){
+  const inp=$(id),ul=$(id+'-l');let items=[],at=-1,timer,seq=0,typed='';
+  const norm=s=>s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\s・（）()'’-]/g,'');
+  const close=()=>{seq++;clearTimeout(timer);ul.hidden=true;at=-1;inp.setAttribute('aria-expanded',false);inp.removeAttribute('aria-activedescendant')};
+  const mark=()=>{[...ul.children].forEach((li,i)=>li.setAttribute('aria-selected',i===at));if(at>=0){inp.setAttribute('aria-activedescendant',id+'-'+at);ul.children[at].scrollIntoView({block:'nearest'})}};
+  const list=note=>{ul.replaceChildren(...items.map((p,i)=>{const li=document.createElement('li'),s=document.createElement('small');li.id=id+'-'+i;li.role='option';li.textContent=name(p);s.textContent=p.sub||(p.area?AREAS[p.area].n[LANGS[lang][1]]:'');if(s.textContent)li.append(s);li.onpointerdown=e=>e.preventDefault();li.onclick=()=>pick(p);return li}));
+    if(!items.length||note){const li=document.createElement('li');li.className='no';li.textContent=note||t('noresult');ul.append(li)}ul.hidden=false;inp.setAttribute('aria-expanded',true);at=typed&&items.length?0:-1;mark()};
+  const pick=p=>{const q=typed;close();sel[id]=p;route=null;inp.blur();changed();
+    // Japanese name for the driver card
+    if(p.osm&&!p.n[4])photon(q,'default').then(r=>{const m=r.find(x=>x.osm===p.osm);if(m){p.n[4]=m.n[0];if(!p.ward)p.ward=m.ward;if(sel[id]===p){const r0=route;draw();route=r0}}}).catch(()=>{})};
+  const search=()=>{typed=inp.value.trim();const q=norm(typed),n=++seq;clearTimeout(timer);
+    const more=LIVE&&typed.length>=(/[^\x00-\x7f]/.test(typed)?2:3);items=PLACES.filter(p=>!q||p.n.some(x=>norm(x).includes(q)));list(more?'…':'');
+    if(more)timer=setTimeout(async()=>{try{const r=await photon(typed,lang==='fr'?'fr':lang==='ja'?'default':'en');if(n!==seq)return;items=items.slice(0,4).concat(r.filter((p,i)=>!items.slice(0,4).some(x=>name(x)===p.n[0])&&r.findIndex(x=>x.n[0]===p.n[0]&&x.sub===p.sub)===i));list()}catch{if(n===seq)list(t('down'))}},450)};
+  inp.onfocus=()=>{inp.select();typed='';items=PLACES;list()};inp.oninput=search;
+  inp.onblur=()=>{close();inp.value=name(sel[id])};
+  inp.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(items.length){at=(at+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;mark()}}else if(e.key==='Enter'){e.preventDefault();if(items[at])pick(items[at])}else if(e.key==='Escape')inp.blur()};
+}
+$('lang').innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');$('lang').value=lang;
+$('lang').onchange=e=>{lang=e.target.value;draw()};
+$('form').onsubmit=e=>e.preventDefault();
+$('swap').onclick=()=>{[sel.from,sel.to]=[sel.to,sel.from];changed()};
+$('day').onclick=()=>{night=false;draw()};$('night').onclick=()=>{night=true;draw()};
+document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>{say=+b.dataset.say;draw()});
+if(LIVE){$('osm').hidden=false;$('gps').hidden=!navigator.geolocation;
+  $('gps').onclick=()=>{const m=$('gpsmsg');m.hidden=false;m.textContent=t('locating');navigator.geolocation.getCurrentPosition(p=>{m.hidden=true;const q={gps:true,lat:p.coords.latitude,lon:p.coords.longitude,n:[]};q.area=areaOf(q);q.ward='';sel.from=q;changed();
+    getPhoton(`reverse?lat=${q.lat}&lon=${q.lon}&lang=default`).then(r=>{const f=r[0];if(f){q.n=[,,,,toPlace(f).n[0]];if(q.area==='tokyo'){q.ward=ward(f.properties)||q.ward;if(sel.from===q||sel.to===q)draw()}}}).catch(()=>{})},()=>{m.textContent=t('gpsfail')},{enableHighAccuracy:true,timeout:12000,maximumAge:60000})}}
+combo('from');combo('to');changed();
+}
+</script></body></html>

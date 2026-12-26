@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Japan taxi fare</title>
+<meta name="claude:search" content="A taxi fare calculator for visitors to Japan, in ten languages. Pick where you get in and out and it shows the likely metered fare in yen, a range, the breakdown, airport flat fares, and a Japanese card to show the driver. Bright yellow page with a black meter panel. Also called a cab fare estimator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&family=Barlow+Semi+Condensed:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--y:light-dark(#ffd21f,#3a2f00);--bg:light-dark(#fff,#141310);--ink:light-dark(#16140d,#f7f1dc);--mut:light-dark(#5b5748,#b9b196);--line:light-dark(#d9d4c2,#403c2e);--field:light-dark(#fff,#1d1b15);--red:#ff4a36;--dk:#16140d;--pk:light-dark(#d7301f,#ff7a68)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 Barlow,system-ui,"Hiragino Sans","Noto Sans CJK JP","Noto Sans Thai",sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,40px) max(16px,calc((100vw - 1120px)/2))}
+.top{background:var(--y)}
+header{display:flex;gap:12px 20px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:clamp(27px,4.6vw,44px);line-height:1.08;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:0 0 14px}
+button,input,select{font:inherit;color:inherit;min-height:46px;border-radius:8px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pk);outline-offset:2px}
+select,input{background:var(--field);border:2px solid var(--ink);padding:8px 12px;width:100%}
+header select{width:auto}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px}
+form{display:grid;gap:12px;align-content:start}
+label,.lab{display:block;font-weight:700;margin-bottom:4px}
+.f{position:relative}
+.f ul{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;max-height:310px;overflow:auto;background:var(--field);border:2px solid var(--ink);border-radius:8px}
+.f li{padding:10px;border-radius:5px;cursor:pointer;line-height:1.3}.f li small{display:block;color:var(--mut);font-size:13px}
+.f li[aria-selected=true]{background:var(--ink);color:var(--bg)}.f li[aria-selected=true] small{color:inherit}
+.f li.no{cursor:default;color:var(--mut)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.b{background:transparent;border:2px solid var(--ink);padding:6px 14px;font-weight:700}
+.b[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row.two .b{flex:1 1 140px}
+#gpsmsg{margin:0}
+.meter{background:var(--dk);color:#fff;border-radius:14px;padding:clamp(16px,2.6vw,28px);display:grid;gap:12px;align-content:space-between;overflow:hidden}
+.meter p{margin:0}
+.big{font:700 clamp(58px,10.5vw,112px)/.95 "Barlow Semi Condensed",Barlow,sans-serif;color:var(--red);font-variant-numeric:tabular-nums;white-space:nowrap}
+.big.msg{font-size:22px;line-height:1.35;white-space:normal;color:#fff}
+.trip{display:flex;justify-content:space-between;gap:14px;font-weight:700;line-height:1.25}.trip span:last-child{text-align:end}
+.road svg{display:block;width:100%;height:auto}
+.bars{display:grid;gap:7px}
+.bars div{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 5em;gap:10px;align-items:center;font-size:15px;line-height:1.2}
+.bars i{display:block;height:12px;background:var(--red);border-radius:2px;min-width:2px}.bars b{text-align:end;font-variant-numeric:tabular-nums}
+.sm{font-size:14px;color:#d8d2bf}
+#flat{background:#ffd21f;color:#16140d;border-radius:8px;padding:12px 14px}#flat strong{font-size:19px}
+[hidden]{display:none!important}
+.cols{grid-template-rows:auto 1fr}.meter{grid-column:2;grid-row:1/3}.drv{display:grid;gap:14px;align-content:end}.drv h2{margin-bottom:10px}
+#say{margin:0;background:var(--field);border:3px solid var(--ink);border-radius:14px;padding:clamp(18px,3vw,34px);font-weight:700;font-size:clamp(25px,3vw,36px);line-height:1.35;overflow-wrap:anywhere;font-family:"Hiragino Sans","Noto Sans CJK JP","Noto Sans JP","Yu Gothic",sans-serif}
+
+.low ul{margin:0;padding-inline-start:20px;display:grid;gap:8px;max-width:65ch}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:start;padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td small{display:block;color:var(--mut);font-size:13px}
+a{color:inherit;text-underline-offset:3px}
+.foot{color:var(--mut);font-size:14px;max-width:75ch;margin:16px 0 0}
+@media(max-width:680px){.cols{display:flex;flex-direction:column;align-items:stretch}table{font-size:14px}.bars div{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 4.6em}}
+</style></head><body>
+<section class="band top"><header><h1 data-t="title"></h1><select id="lang"></select></header>
+<div class="cols"><form id="form" autocomplete="off">
+<div class="f"><label for="from" data-t="from"></label><input id="from" role="combobox" aria-expanded="false" aria-controls="from-l" aria-autocomplete="list"><ul id="from-l" role="listbox" hidden></ul></div>
+<div class="row"><button class="b" type="button" id="swap">⇅ <span data-t="swap"></span></button><button class="b" type="button" id="gps" hidden data-t="gps"></button></div>
+<p id="gpsmsg" role="status" hidden></p>
+<div class="f"><label for="to" data-t="to"></label><input id="to" role="combobox" aria-expanded="false" aria-controls="to-l" aria-autocomplete="list"><ul id="to-l" role="listbox" hidden></ul></div>
+<div role="group" aria-labelledby="whenl"><span class="lab" id="whenl" data-t="when"></span><div class="row two"><button class="b" type="button" id="day" data-t="day"></button><button class="b" type="button" id="night" data-t="night"></button></div></div>
+</form>
+<div class="meter" aria-live="polite"><p class="trip"><span id="ta"></span><span id="tb"></span></p>
+<div class="road" aria-hidden="true"><svg viewBox="0 0 520 74"><path d="M0 62H520" stroke="#5b5748" stroke-width="3"/><path d="M10 69H510" stroke="#fff" stroke-width="2" stroke-dasharray="22 16" opacity=".45"/><circle cx="8" cy="62" r="7" fill="#fff"/><path d="M505 62V30h14l-5 7 5 7h-12" fill="#ff4a36" stroke="#ff4a36" stroke-width="2"/><g transform="translate(196 6)"><path d="M4 48V33q1-7 9-9l16-3L43 6q3-4 9-4h36q8 0 11 6l8 15q9 2 9 10v15z" fill="#ffd21f"/><path d="M4 40h112v8H4z" fill="#d9a900"/><path d="M35 21 47 8q2-2 5-2h12v15zM69 6h18q5 0 7 4l6 11H69z" fill="#bfe0ea"/><rect x="58" y="-5" width="18" height="7" rx="2" fill="#fff"/><path d="M4 32h7v6H4zM109 30h7v7h-7z" fill="#fff"/><path d="M67 23v21" stroke="#a88300" stroke-width="1.5"/><circle cx="28" cy="48" r="10" fill="#0a0906" stroke="#8d8874" stroke-width="3"/><circle cx="92" cy="48" r="10" fill="#0a0906" stroke="#8d8874" stroke-width="3"/></g></svg></div>
+<div><p id="about" data-t="est"></p><p class="big" id="big"></p><p id="range"></p></div>
+<div class="bars" id="bars"></div>
+<div id="flat" hidden><strong id="flatv"></strong><p class="sm" style="color:inherit" data-t="flatnote"></p></div>
+<p class="sm"><span id="dist"></span> <span data-t="tolls"></span></p></div>
+<section class="drv"><div><h2 data-t="driver"></h2><div class="row"><button class="b" type="button" data-say="0" data-t="s_go"></button><button class="b" type="button" data-say="1" data-t="s_fare"></button><button class="b" type="button" data-say="2" data-t="s_card"></button></div></div><p id="say" lang="ja"></p></section></div></section>
+<section class="band low"><h2 data-t="notes"></h2><ul><li data-t="n1"></li><li data-t="n2"></li><li data-t="n3"></li><li data-t="n4"></li></ul></section>
+<section class="band"><h2 data-t="rates"></h2><table><thead><tr><th data-t="area"></th><th data-t="first"></th><th data-t="each"></th><th data-t="slowh"></th></tr></thead><tbody id="rates"></tbody></table><p class="foot"><span data-t="asm"></span> <span id="osm" hidden>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, search by <a href="https://photon.komoot.io">Photon</a>, routes by <a href="https://routing.openstreetmap.de/about.html">FOSSGIS OSRM</a> (<a href="https://www.openstreetmap.org/fixthemap">fix the map</a>).</span></p></section>
+<script>
+{
+const LIVE=true;
+// Fares: standard car, metered. base[km, yen], inc = metres per ¥100, sec = seconds per ¥100 at 10 km/h or less.
+// Checked 25 Dec 2026. Update here when an area revises its fares.
+const AREAS = {
+  tokyo:{n:['Tokyo (23 wards)','东京23区','東京23區','도쿄 23구','東京23区'],base:[1.0,500],inc:232,sec:85,from:'2026-04-20',src:'https://www.daiwaj.com/sites/default/files/imce/2026-04/20260416_3.pdf'},
+  chiba:{n:['Chiba, Narita, Disney','千叶、成田、迪士尼','千葉、成田、迪士尼','지바·나리타·디즈니','千葉・成田・ディズニー'],base:[1.06,500],inc:221,sec:80,from:'2026-03-16',src:'https://www.taxi-chiba.jp/taxi-fare/'},
+  yokohama:{n:['Yokohama, Kawasaki','横滨、川崎','橫濱、川崎','요코하마·가와사키','横浜・川崎'],base:[1.0,500],inc:214,sec:80,from:'2026-03-16',src:'https://greencab.co.jp/20260316_fare_revision/'},
+  kyoto:{n:['Kyoto','京都','京都','교토','京都'],base:[0.9,500],inc:255,sec:95,long:9000,from:'2025-08-06',src:'https://www.yasakataxi.jp/news/upload/265-0.pdf'},
+  osaka:{n:['Osaka','大阪','大阪','오사카','大阪'],base:[1.2,600],inc:231,sec:85,long:9000,from:'2025-11-05',src:'https://www.osakataxi.or.jp/fare/'},
+  kobe:{n:['Kobe','神户','神戶','고베','神戸'],base:[1.3,700],inc:225,sec:85,from:'2025-11-27',src:'http://www.shintetsu.co.jp/taxi/images/fare2025.pdf'},
+  nagoya:{n:['Nagoya','名古屋','名古屋','나고야','名古屋'],base:[0.91,500],inc:232,sec:85,from:'2025-10-14',src:'https://wwwtb.mlit.go.jp/chubu/press/pdf/jikou2025091101.pdf'},
+  sapporo:{n:['Sapporo, Otaru','札幌、小樽','札幌、小樽','삿포로·오타루','札幌・小樽'],base:[1.05,600],inc:272,sec:100,winter:true,from:'2025-12-17',src:'https://wwwtb.mlit.go.jp/hokkaido/content/000362131.pdf'},
+  hiroshima:{n:['Hiroshima','广岛','廣島','히로시마','広島'],base:[1.45,800],inc:300,sec:110,from:'2025-12-05',src:'https://wwwtb.mlit.go.jp/chugoku/content/000361364.pdf'},
+  fukuoka:{n:['Fukuoka','福冈','福岡','후쿠오카','福岡'],base:[1.1,600],inc:287,sec:105,from:'2026-07-01',src:'https://wwwtb.mlit.go.jp/kyushu/content/000374925.pdf'},
+  okinawa:{n:['Okinawa main island','冲绳本岛','沖繩本島','오키나와 본섬','沖縄本島'],base:[1.65,650],inc:350,sec:140,from:'2026-08-24',src:'https://newmo-taxi.jp/yuikaji/price/'}
+};
+// Airport flat fares [Haneda day, Haneda night, Narita day, Narita night], km taxi group, from 20 Apr 2026. 0 = none.
+const FLAT_SRC='https://www.km-group.co.jp/press/topics/2026/5292/';
+const FLAT = {
+  Chiyoda:['千代田',7600,9000,26000,30000],Chuo:['中央',0,0,26000,30000],Minato:['港',0,0,28000,33000],Daiba:['台場',0,0,21000,25000],
+  Shinjuku:['新宿',9000,10700,28000,33000],Bunkyo:['文京',9300,10900,26000,30000],Taito:['台東',9100,10800,26000,30000],Sumida:['墨田',9100,10700,21000,25000],
+  Koto:['江東',0,0,21000,25000],Shinagawa:['品川',0,0,28000,33000],Meguro:['目黒',0,0,28000,33000],Ota:['大田',0,0,28000,33000],
+  Setagaya:['世田谷',8900,10400,30000,36000],Shibuya:['渋谷',8500,10000,28000,33000],Nakano:['中野',9900,11700,30000,36000],Suginami:['杉並',10800,12600,30000,36000],
+  Toshima:['豊島',11200,13200,28000,33000],Kita:['北',11000,13000,28000,33000],Arakawa:['荒川',10400,12200,26000,30000],Itabashi:['板橋',12300,14500,30000,36000],
+  Nerima:['練馬',12800,15100,30000,36000],Adachi:['足立',11100,13100,26000,30000],Katsushika:['葛飾',11300,13400,21000,25000],Edogawa:['江戸川',9000,10500,21000,25000]
+};
+// id | area ('-' = destination only) | lat | lon | Tokyo ward | en | zh-Hans | zh-Hant | ko | ja
+const PLACES = `
+hnd|tokyo|35.5450|139.7690|HND|Haneda Airport (Terminal 3)|羽田机场（3号航站楼）|羽田機場（第3航廈）|하네다공항 (제3터미널)|羽田空港 第3ターミナル
+nrt|chiba|35.7650|140.3860|NRT|Narita Airport (Terminal 1)|成田机场（1号航站楼）|成田機場（第1航廈）|나리타공항 (제1터미널)|成田空港 第1ターミナル
+tokyo|tokyo|35.6812|139.7671|Chiyoda|Tokyo Station|东京站|東京車站|도쿄역|東京駅
+ginza|tokyo|35.6717|139.7650|Chuo|Ginza|银座|銀座|긴자|銀座四丁目交差点
+tsukiji|tokyo|35.6655|139.7707|Chuo|Tsukiji Outer Market|筑地场外市场|築地場外市場|츠키지 장외시장|築地場外市場
+shinjuku|tokyo|35.6896|139.7006|Shinjuku|Shinjuku Station|新宿站|新宿車站|신주쿠역|新宿駅
+shibuya|tokyo|35.6580|139.7016|Shibuya|Shibuya Station|涩谷站|澀谷車站|시부야역|渋谷駅
+harajuku|tokyo|35.6764|139.6993|Shibuya|Meiji Shrine, Harajuku|明治神宫（原宿）|明治神宮（原宿）|메이지 신궁 (하라주쿠)|明治神宮（原宿口）
+asakusa|tokyo|35.7119|139.7966|Taito|Senso-ji Temple, Asakusa|浅草寺|淺草寺|센소지 (아사쿠사)|浅草 雷門
+ueno|tokyo|35.7138|139.7770|Taito|Ueno Station|上野站|上野車站|우에노역|上野駅
+akihabara|tokyo|35.6984|139.7731|Chiyoda|Akihabara Station|秋叶原站|秋葉原車站|아키하바라역|秋葉原駅
+ikebukuro|tokyo|35.7295|139.7109|Toshima|Ikebukuro Station|池袋站|池袋車站|이케부쿠로역|池袋駅
+roppongi|tokyo|35.6605|139.7292|Minato|Roppongi Hills|六本木新城|六本木新城|롯폰기 힐스|六本木ヒルズ
+tower|tokyo|35.6586|139.7454|Minato|Tokyo Tower|东京塔|東京鐵塔|도쿄타워|東京タワー
+skytree|tokyo|35.7101|139.8107|Sumida|Tokyo Skytree|东京晴空塔|東京晴空塔|도쿄 스카이트리|東京スカイツリー
+shinagawa|tokyo|35.6285|139.7388|Minato|Shinagawa Station|品川站|品川車站|시나가와역|品川駅
+odaiba|tokyo|35.6275|139.7757|Daiba|Odaiba|台场|台場|오다이바|お台場海浜公園
+toyosu|tokyo|35.6491|139.7898|Koto|teamLab Planets, Toyosu|teamLab Planets（丰洲）|teamLab Planets（豐洲）|팀랩 플래닛 (도요스)|チームラボプラネッツ TOKYO（豊洲）
+disney|chiba|35.6329|139.8804||Tokyo Disneyland|东京迪士尼乐园|東京迪士尼樂園|도쿄 디즈니랜드|東京ディズニーランド
+yokohama|yokohama|35.4658|139.6223||Yokohama Station|横滨站|橫濱車站|요코하마역|横浜駅
+minatomirai|yokohama|35.4546|139.6313||Minato Mirai|港未来21|港未來21|미나토미라이|みなとみらい駅
+chinatown|yokohama|35.4437|139.6460||Yokohama Chinatown|横滨中华街|橫濱中華街|요코하마 차이나타운|横浜中華街
+kyoto|kyoto|34.9858|135.7588||Kyoto Station|京都站|京都車站|교토역|京都駅
+kiyomizu|kyoto|34.9949|135.7806||Kiyomizu-dera Temple|清水寺|清水寺|기요미즈데라|清水寺
+gion|kyoto|35.0037|135.7751||Gion|祇园|祇園|기온|祇園四条
+kinkakuji|kyoto|35.0394|135.7292||Kinkaku-ji (Golden Pavilion)|金阁寺|金閣寺|금각사|金閣寺
+ginkakuji|kyoto|35.0270|135.7960||Ginkaku-ji (Silver Pavilion)|银阁寺|銀閣寺|은각사|銀閣寺
+fushimi|kyoto|34.9671|135.7727||Fushimi Inari Shrine|伏见稻荷大社|伏見稻荷大社|후시미 이나리 신사|伏見稲荷大社
+arashiyama|kyoto|35.0130|135.6778||Arashiyama|岚山|嵐山|아라시야마|嵐山 渡月橋
+nijo|kyoto|35.0142|135.7482||Nijo Castle|二条城|二條城|니조성|二条城
+kix|osaka|34.4350|135.2440||Kansai Airport (KIX)|关西国际机场|關西國際機場|간사이국제공항|関西国際空港 第1ターミナル
+umeda|osaka|34.7025|135.4959||Osaka Station, Umeda|大阪站（梅田）|大阪車站（梅田）|오사카역 (우메다)|大阪駅
+shinosaka|osaka|34.7335|135.5003||Shin-Osaka Station|新大阪站|新大阪車站|신오사카역|新大阪駅
+namba|osaka|34.6659|135.5010||Namba, Dotonbori|难波、道顿堀|難波、道頓堀|난바·도톤보리|なんば駅
+osakacastle|osaka|34.6873|135.5262||Osaka Castle|大阪城|大阪城|오사카성|大阪城公園
+usj|osaka|34.6654|135.4323||Universal Studios Japan|日本环球影城|日本環球影城|유니버설 스튜디오 재팬|ユニバーサル・スタジオ・ジャパン
+tennoji|osaka|34.6466|135.5133||Tennoji Station|天王寺站|天王寺車站|덴노지역|天王寺駅
+kaiyukan|osaka|34.6545|135.4289||Osaka Aquarium Kaiyukan|海游馆|海遊館|가이유칸 수족관|海遊館
+itami|osaka|34.7911|135.4413||Osaka Itami Airport|大阪伊丹机场|大阪伊丹機場|오사카 이타미공항|大阪国際空港（伊丹空港）
+sannomiya|kobe|34.6946|135.1955||Kobe Sannomiya Station|神户三宫站|神戶三宮車站|고베 산노미야역|神戸三宮駅
+shinkobe|kobe|34.7065|135.1959||Shin-Kobe Station|新神户站|新神戶車站|신고베역|新神戸駅
+harborland|kobe|34.6795|135.1840||Kobe Harborland|神户临海乐园|神戶臨海樂園|고베 하버랜드|神戸ハーバーランド umie
+nara|-|34.6810|135.8280||Nara Park|奈良公园|奈良公園|나라공원|奈良公園
+nagoya|nagoya|35.1709|136.8815||Nagoya Station|名古屋站|名古屋車站|나고야역|名古屋駅
+nagoyacastle|nagoya|35.1847|136.8997||Nagoya Castle|名古屋城|名古屋城|나고야성|名古屋城
+sakae|nagoya|35.1709|136.9084||Sakae|荣|榮|사카에|栄駅
+atsuta|nagoya|35.1275|136.9087||Atsuta Shrine|热田神宫|熱田神宮|아쓰타 신궁|熱田神宮
+centrair|-|34.8584|136.8124||Chubu Centrair Airport|中部国际机场|中部國際機場|주부국제공항|中部国際空港 セントレア
+sapporo|sapporo|43.0687|141.3508||Sapporo Station|札幌站|札幌車站|삿포로역|札幌駅
+susukino|sapporo|43.0555|141.3530||Susukino|薄野|薄野|스스키노|すすきの駅
+shiroikoi|sapporo|43.0887|141.2716||Shiroi Koibito Park|白色恋人公园|白色戀人公園|시로이 코이비토 파크|白い恋人パーク
+otaru|sapporo|43.1977|140.9936||Otaru Station|小樽站|小樽車站|오타루역|小樽駅
+chitose|-|42.7873|141.6810||New Chitose Airport|新千岁机场|新千歲機場|신치토세공항|新千歳空港
+hiroshima|hiroshima|34.3976|132.4754||Hiroshima Station|广岛站|廣島車站|히로시마역|広島駅
+peace|hiroshima|34.3927|132.4524||Peace Memorial Park|和平纪念公园|和平紀念公園|평화기념공원|広島平和記念公園
+miyajima|hiroshima|34.3118|132.3033||Miyajimaguchi (ferry to Miyajima)|宫岛口（宫岛渡轮）|宮島口（宮島渡輪）|미야지마구치 (페리)|宮島口桟橋
+hakata|fukuoka|33.5898|130.4207||Hakata Station|博多站|博多車站|하카타역|博多駅
+fukap|fukuoka|33.5970|130.4480||Fukuoka Airport|福冈机场|福岡機場|후쿠오카공항|福岡空港 国内線ターミナル
+tenjin|fukuoka|33.5914|130.3989||Tenjin|天神|天神|텐진|天神駅
+dazaifu|fukuoka|33.5215|130.5349||Dazaifu Tenmangu Shrine|太宰府天满宫|太宰府天滿宮|다자이후 텐만구|太宰府天満宮
+naha|okinawa|26.2064|127.6465||Naha Airport|那霸机场|那霸機場|나하공항|那覇空港
+kokusai|okinawa|26.2156|127.6853||Kokusai Street, Naha|国际通|國際通|국제거리 (나하)|国際通り
+shuri|okinawa|26.2170|127.7195||Shuri Castle|首里城|首里城|슈리성|首里城公園
+american|okinawa|26.3166|127.7570||American Village, Chatan|美国村（北谷）|美國村（北谷）|아메리칸 빌리지|北谷町 美浜アメリカンビレッジ
+churaumi|okinawa|26.6943|127.8780||Churaumi Aquarium|美丽海水族馆|美麗海水族館|추라우미 수족관|沖縄美ら海水族館
+`.trim().split('\n').map(l=>{const[id,a,lat,lon,ward,...n]=l.split('|');return{id,area:a==='-'?null:a,lat:+lat,lon:+lon,ward,n}});
+// Extra points used only to recognise which fare area a searched address or GPS position is in. '-' = not covered.
+const ANCHORS = `tokyo 35.5614 139.7160|tokyo 35.6118 139.6266|tokyo 35.6437 139.6690|tokyo 35.7056 139.6659|tokyo 35.7045 139.6200|tokyo 35.7379 139.6540|tokyo 35.7750 139.6300|tokyo 35.7780 139.7210|tokyo 35.7495 139.8050|tokyo 35.7800 139.8100|tokyo 35.7660 139.8480|tokyo 35.7330 139.8810|tokyo 35.6640 139.8590|tokyo 35.7030 139.5800|tokyo 35.5900 139.7280|yokohama 35.5308 139.6970|yokohama 35.5757 139.6595|yokohama 35.6035 139.6100|yokohama 35.5870 139.5650|yokohama 35.5075 139.6176|yokohama 35.4660 139.5330|yokohama 35.3370 139.6200|chiba 35.6131 140.1133|chiba 35.7016 139.9850|chiba 35.7850 139.9010|chiba 35.8620 139.9710|chiba 35.7760 140.3180|chiba 35.7210 139.9310|- 35.8617 139.6455|- 35.8070 139.7240|- 35.8260 139.8060|- 35.7950 139.5700|- 35.6940 139.4140|- 35.6550 139.4470|- 35.6550 139.3390|- 35.5420 139.4450|- 35.3190 139.5500|- 35.3390 139.4870|kyoto 34.9330 135.7610|kyoto 35.0600 135.7500|kyoto 34.8840 135.8000|kyoto 34.9270 135.6950|- 35.0045 135.8686|osaka 34.8160 135.5680|osaka 34.8510 135.6180|osaka 34.8130 135.6490|osaka 34.7810 135.4690|osaka 34.6790 135.6000|osaka 34.5730 135.4830|osaka 34.4610 135.3700|osaka 34.4060 135.3270|kobe 34.7360 135.3410|kobe 34.7330 135.4060|kobe 34.6490 134.9930|kobe 34.6570 135.1450|- 34.8270 134.6900|nagoya 35.0960 136.9300|nagoya 35.1640 136.9680|- 35.0830 137.1560|- 35.3040 136.8000|- 35.4090 136.7570|sapporo 43.0320 141.4720|sapporo 43.1040 141.5360|sapporo 42.9900 141.3500|hiroshima 34.3680 132.3400|- 34.4400 132.9190|- 34.2490 132.5650|fukuoka 33.5350 130.4700|fukuoka 33.5800 130.2600|- 33.8860 130.8820|- 33.3190 130.5080|okinawa 26.3340 127.8050|okinawa 26.5910 127.9770|okinawa 26.1230 127.6650|okinawa 26.7300 128.1700|- 35.2330 139.1060|- 35.2560 139.1550`
+  .split('|').map(s=>{const[a,x,y]=s.split(' ');return{area:a==='-'?null:a,lat:+x,lon:+y}}).concat(PLACES);
+// Order of LANGS decides the menu. idx = which place-name column a language uses (0 en,1 zh-Hans,2 zh-Hant,3 ko,4 ja).
+const LANGS={en:['English',0],'zh-Hans':['简体中文',1],'zh-Hant':['繁體中文',2],ko:['한국어',3],th:['ไทย',0],vi:['Tiếng Việt',0],id:['Bahasa Indonesia',0],es:['Español',0],fr:['Français',0],ja:['日本語',4]};
+const KEYS='title from to swap when day night est range km min start dist slow nightx winter flat flatnote tolls driver s_go s_fare s_card notes n1 n2 n3 n4 rates area first each slowh approx road same none noresult gps locating gpsfail ph lang since asm'.split(' ');
+const T={
+en:`Japan taxi fare estimate|Pick-up|Drop-off|Swap|Time of ride|Day 5:00–22:00|Night 22:00–5:00|About|Likely between {a} and {b}|km|min|Starting fare|Distance|Slow traffic|Night +20%|Winter +20%|Airport flat fare: {f}|Some companies offer this fixed price between the airport and this ward. Ask or book before you ride. Tolls are usually extra.|Expressway tolls and pick-up fees are not included.|Show this to the driver|Take me there|How much?|Card OK?|Before you ride|Calling a taxi by app or phone usually adds a pick-up fee, often a few hundred yen.|The rear door opens and closes automatically. Let the driver do it.|Tipping is not expected.|Fares differ slightly by company and vehicle. The meter decides the final price.|Meter rates used|Area|First|Then ¥100 per|or, below 10 km/h, per|Distance is estimated from the straight line, not a real route.|Distance follows a real road route.|Choose two different places.|We don’t have rates for pick-ups here yet. You can still use it as a drop-off.|No match|Use my location|Finding you…|Location is unavailable. Search for a place instead.|Station, sight or address|Language|since {d}|We assume 0.8 min of slow traffic per km for the main figure and up to 1.4 min for the top of the range.`,
+'zh-Hans':`日本出租车费用估算|上车地点|下车地点|互换|乘车时间|白天 5:00–22:00|夜间 22:00–5:00|约|大致在 {a} 到 {b} 之间|公里|分钟|起步价|里程费|低速行驶|夜间加收 20%|冬季加收 20%|机场固定价：{f}|部分公司提供机场与该区之间的固定价格。请在乘车前询问或预约。高速费通常另付。|不含高速费和叫车费。|给司机看|请送我去|多少钱？|能刷卡吗？|乘车须知|用应用或电话叫车通常要加收叫车费，多为几百日元。|后门会自动开关，请交给司机操作。|不需要给小费。|不同公司和车型的价格略有差异，以计价器为准。|所用计价标准|地区|起步|之后每 ¥100|或时速 10 公里以下每|里程按直线距离推算，并非实际路线。|里程按实际道路路线计算。|请选择两个不同的地点。|暂无从此处上车的计价标准，但可以作为下车地点。|没有匹配结果|使用我的位置|正在定位…|无法获取位置，请搜索地点。|车站、景点或地址|语言|{d} 起|主要数字按每公里 0.8 分钟低速行驶估算，上限按 1.4 分钟估算。`,
+'zh-Hant':`日本計程車車資估算|上車地點|下車地點|互換|搭乘時間|白天 5:00–22:00|夜間 22:00–5:00|約|大致在 {a} 到 {b} 之間|公里|分鐘|起跳價|里程費|低速行駛|夜間加成 20%|冬季加成 20%|機場固定車資：{f}|部分車行提供機場與該區之間的固定車資。請在搭乘前詢問或預約。過路費通常另計。|不含高速公路過路費和叫車費。|給司機看|請載我去|多少錢？|可以刷卡嗎？|搭乘須知|用應用程式或電話叫車通常會加收叫車費，多為幾百日圓。|後門會自動開關，請交給司機操作。|不需要給小費。|各車行和車型的車資略有不同，以跳表為準。|使用的計費標準|地區|起跳|之後每 ¥100|或時速 10 公里以下每|里程依直線距離推算，並非實際路線。|里程依實際道路路線計算。|請選擇兩個不同的地點。|目前沒有從此處上車的計費標準，但可以設為下車地點。|找不到符合的地點|使用我的位置|定位中…|無法取得位置，請搜尋地點。|車站、景點或地址|語言|{d} 起|主要數字以每公里 0.8 分鐘低速行駛估算，上限以 1.4 分鐘估算。`,
+ko:`일본 택시 요금 계산|출발지|도착지|바꾸기|탑승 시간|주간 5:00–22:00|심야 22:00–5:00|약|{a}~{b} 정도 예상|km|분|기본요금|거리 요금|저속 주행|심야 할증 20%|동절기 할증 20%|공항 정액 요금: {f}|일부 회사는 공항과 이 구 사이를 정액으로 운행합니다. 타기 전에 문의하거나 예약하세요. 통행료는 보통 별도입니다.|고속도로 통행료와 호출료는 포함되지 않습니다.|기사님께 보여 주세요|여기로 가 주세요|얼마예요?|카드 되나요?|타기 전에|앱이나 전화로 부르면 보통 몇백 엔의 호출료가 추가됩니다.|뒷문은 자동으로 열리고 닫힙니다. 기사님께 맡기세요.|팁은 필요 없습니다.|회사와 차종에 따라 요금이 조금 다릅니다. 최종 금액은 미터기를 따릅니다.|적용한 미터 요금|지역|기본|이후 ¥100당|또는 시속 10km 이하|거리는 실제 경로가 아니라 직선거리로 추정했습니다.|거리는 실제 도로 경로 기준입니다.|서로 다른 두 장소를 선택하세요.|이곳에서 출발하는 요금 정보는 아직 없습니다. 도착지로는 사용할 수 있습니다.|검색 결과 없음|현재 위치 사용|위치 확인 중…|위치를 확인할 수 없습니다. 장소를 검색하세요.|역, 관광지 또는 주소|언어|{d}부터|대표 금액은 1km당 저속 주행 0.8분, 상한은 1.4분으로 가정했습니다.`,
+th:`ประเมินค่าแท็กซี่ในญี่ปุ่น|จุดขึ้นรถ|จุดลงรถ|สลับ|เวลาเดินทาง|กลางวัน 5:00–22:00|กลางคืน 22:00–5:00|ประมาณ|น่าจะอยู่ระหว่าง {a} ถึง {b}|กม.|นาที|ค่าเริ่มต้น|ค่าระยะทาง|รถเคลื่อนตัวช้า|กลางคืน +20%|ฤดูหนาว +20%|ราคาเหมาสนามบิน: {f}|บางบริษัทมีราคาเหมาระหว่างสนามบินกับเขตนี้ โปรดสอบถามหรือจองก่อนขึ้นรถ ค่าทางด่วนมักคิดแยก|ไม่รวมค่าทางด่วนและค่าเรียกรถ|ให้คนขับดู|ช่วยไปส่งที่นี่|ราคาเท่าไร|จ่ายด้วยบัตรได้ไหม|ก่อนขึ้นรถ|การเรียกรถผ่านแอปหรือโทรศัพท์มักมีค่าเรียกรถเพิ่มไม่กี่ร้อยเยน|ประตูหลังเปิดปิดอัตโนมัติ ให้คนขับเป็นผู้ควบคุม|ไม่ต้องให้ทิป|ค่าโดยสารต่างกันเล็กน้อยตามบริษัทและประเภทรถ ราคาจริงเป็นไปตามมิเตอร์|อัตรามิเตอร์ที่ใช้|พื้นที่|เริ่มต้น|จากนั้น ¥100 ต่อ|หรือต่ำกว่า 10 กม./ชม. ต่อ|ระยะทางประเมินจากเส้นตรง ไม่ใช่เส้นทางจริง|ระยะทางคำนวณตามเส้นทางถนนจริง|โปรดเลือกสองสถานที่ที่ต่างกัน|ยังไม่มีอัตราสำหรับการขึ้นรถที่นี่ แต่เลือกเป็นจุดลงรถได้|ไม่พบสถานที่|ใช้ตำแหน่งของฉัน|กำลังหาตำแหน่ง…|ไม่สามารถระบุตำแหน่งได้ โปรดค้นหาสถานที่แทน|สถานี ที่เที่ยว หรือที่อยู่|ภาษา|ตั้งแต่ {d}|ตัวเลขหลักสมมติว่ารถเคลื่อนตัวช้า 0.8 นาทีต่อกม. และสูงสุด 1.4 นาทีต่อกม.`,
+vi:`Ước tính giá taxi ở Nhật|Điểm đón|Điểm đến|Đổi chiều|Giờ đi|Ban ngày 5:00–22:00|Ban đêm 22:00–5:00|Khoảng|Thường từ {a} đến {b}|km|phút|Giá mở cửa|Quãng đường|Xe chạy chậm|Ban đêm +20%|Mùa đông +20%|Giá cố định sân bay: {f}|Một số hãng có giá cố định giữa sân bay và quận này. Hãy hỏi hoặc đặt trước khi lên xe. Phí cao tốc thường tính riêng.|Chưa gồm phí cao tốc và phí gọi xe.|Đưa cho tài xế xem|Cho tôi đến đây|Bao nhiêu tiền?|Trả bằng thẻ được không?|Trước khi đi|Gọi xe qua ứng dụng hoặc điện thoại thường thêm phí vài trăm yên.|Cửa sau đóng mở tự động. Hãy để tài xế điều khiển.|Không cần tiền boa.|Giá hơi khác nhau tùy hãng và loại xe. Số tiền cuối cùng theo đồng hồ.|Bảng giá đã dùng|Khu vực|Mở cửa|Sau đó ¥100 mỗi|hoặc dưới 10 km/h, mỗi|Quãng đường ước tính từ đường chim bay, không phải lộ trình thật.|Quãng đường tính theo đường bộ thực tế.|Hãy chọn hai địa điểm khác nhau.|Chưa có bảng giá cho điểm đón ở đây. Bạn vẫn có thể chọn làm điểm đến.|Không tìm thấy|Dùng vị trí của tôi|Đang định vị…|Không lấy được vị trí. Hãy tìm địa điểm.|Ga, điểm tham quan hoặc địa chỉ|Ngôn ngữ|từ {d}|Con số chính giả định 0,8 phút chạy chậm mỗi km, mức cao nhất là 1,4 phút.`,
+id:`Perkiraan tarif taksi Jepang|Titik jemput|Tujuan|Tukar|Waktu perjalanan|Siang 5:00–22:00|Malam 22:00–5:00|Sekitar|Kemungkinan antara {a} dan {b}|km|menit|Tarif awal|Jarak|Lalu lintas lambat|Malam +20%|Musim dingin +20%|Tarif tetap bandara: {f}|Beberapa perusahaan menawarkan harga tetap antara bandara dan distrik ini. Tanyakan atau pesan sebelum naik. Tol biasanya dihitung terpisah.|Belum termasuk tol dan biaya penjemputan.|Tunjukkan ke sopir|Antar saya ke sini|Berapa harganya?|Bisa pakai kartu?|Sebelum naik|Memanggil taksi lewat aplikasi atau telepon biasanya menambah biaya beberapa ratus yen.|Pintu belakang terbuka dan tertutup otomatis. Biarkan sopir yang mengoperasikan.|Tidak perlu memberi tip.|Tarif sedikit berbeda menurut perusahaan dan jenis mobil. Harga akhir mengikuti argo.|Tarif argo yang dipakai|Wilayah|Awal|Lalu ¥100 per|atau di bawah 10 km/jam, per|Jarak diperkirakan dari garis lurus, bukan rute sebenarnya.|Jarak mengikuti rute jalan sebenarnya.|Pilih dua tempat yang berbeda.|Belum ada tarif untuk penjemputan di sini. Tempat ini tetap bisa dipilih sebagai tujuan.|Tidak ditemukan|Gunakan lokasi saya|Mencari lokasi…|Lokasi tidak tersedia. Silakan cari tempat.|Stasiun, tempat wisata, atau alamat|Bahasa|sejak {d}|Angka utama mengasumsikan 0,8 menit lalu lintas lambat per km, dan batas atas 1,4 menit.`,
+es:`Calcula tu taxi en Japón|Recogida|Destino|Invertir|Hora del viaje|Día 5:00–22:00|Noche 22:00–5:00|Unos|Probablemente entre {a} y {b}|km|min|Tarifa inicial|Distancia|Tráfico lento|Noche +20 %|Invierno +20 %|Tarifa fija de aeropuerto: {f}|Algunas compañías ofrecen este precio fijo entre el aeropuerto y este distrito. Pregunta o reserva antes de subir. Los peajes suelen ir aparte.|No incluye peajes ni recargo por recogida.|Muéstraselo al conductor|Lléveme aquí|¿Cuánto cuesta?|¿Aceptan tarjeta?|Antes de subir|Pedir un taxi por app o teléfono suele añadir unos cientos de yenes.|La puerta trasera se abre y se cierra sola. Deja que lo haga el conductor.|No se deja propina.|Las tarifas varían un poco según la compañía y el vehículo. El precio final es el del taxímetro.|Tarifas utilizadas|Zona|Inicio|Luego ¥100 cada|o, a menos de 10 km/h, cada|La distancia se estima en línea recta, no con una ruta real.|La distancia sigue una ruta real por carretera.|Elige dos lugares distintos.|Aún no tenemos tarifas para recogidas aquí. Sí puedes usarlo como destino.|Sin resultados|Usar mi ubicación|Buscando tu ubicación…|Ubicación no disponible. Busca un lugar.|Estación, atracción o dirección|Idioma|desde {d}|La cifra principal supone 0,8 min de tráfico lento por km y el máximo, 1,4 min.`,
+fr:`Estimer un taxi au Japon|Départ|Arrivée|Inverser|Heure du trajet|Jour 5:00–22:00|Nuit 22:00–5:00|Environ|Probablement entre {a} et {b}|km|min|Prise en charge|Distance|Trafic lent|Nuit +20 %|Hiver +20 %|Forfait aéroport : {f}|Certaines compagnies proposent ce prix fixe entre l’aéroport et cet arrondissement. Demandez ou réservez avant de monter. Les péages sont en général en plus.|Péages et frais d’appel non compris.|À montrer au chauffeur|Emmenez-moi ici|Combien ?|Carte acceptée ?|Avant de monter|Commander un taxi par appli ou téléphone ajoute souvent quelques centaines de yens.|La porte arrière s’ouvre et se ferme toute seule. Laissez faire le chauffeur.|Le pourboire n’est pas d’usage.|Les tarifs varient un peu selon la compagnie et le véhicule. Le compteur fait foi.|Tarifs utilisés|Zone|Départ|Puis 100 ¥ par|ou, sous 10 km/h, par|La distance est estimée à vol d’oiseau, sans itinéraire réel.|La distance suit un itinéraire routier réel.|Choisissez deux lieux différents.|Pas encore de tarifs pour un départ d’ici. Vous pouvez choisir ce lieu comme arrivée.|Aucun résultat|Utiliser ma position|Localisation…|Position indisponible. Cherchez un lieu.|Gare, site ou adresse|Langue|depuis le {d}|Le chiffre principal suppose 0,8 min de trafic lent par km, et le maximum 1,4 min.`,
+ja:`日本のタクシー料金の目安|乗る場所|降りる場所|入れ替え|乗る時間|昼 5:00–22:00|深夜 22:00–5:00|約|おそらく {a}〜{b}|km|分|初乗り|距離加算|低速走行|深夜 2割増|冬期 2割増|空港定額運賃：{f}|一部の会社が、空港とこの区の間を定額で運行しています。乗る前に確認か予約をしてください。高速代は通常別です。|高速代と迎車料金は含みません。|運転手さんに見せる|ここまで行きたい|いくら？|カードは使える？|乗る前に|アプリや電話で呼ぶと、通常は数百円の迎車料金がかかります。|後ろのドアは自動で開閉します。運転手さんに任せましょう。|チップは不要です。|会社や車種で少し違います。最終的な金額はメーターのとおりです。|使っている運賃|地域|初乗り|以後 ¥100 ごと|時速10km以下では|距離は直線距離からの推定で、実際の経路ではありません。|距離は実際の道路経路によるものです。|別々の場所を選んでください。|ここから乗る場合の運賃はまだありません。降りる場所には選べます。|見つかりません|現在地を使う|位置を確認中…|位置を取得できません。場所を検索してください。|駅、観光地、住所|言語|{d} から|中心の金額は1kmあたり0.8分、上限は1.4分の低速走行を仮定しています。`
+};
+for(const l in T){const v=T[l].split('|');if(v.length!==KEYS.length)console.error('i18n',l,v.length,KEYS.length);T[l]=Object.fromEntries(KEYS.map((k,i)=>[k,v[i]]))}
+Object.entries({en:'My location','zh-Hans':'我的位置','zh-Hant':'我的位置',ko:'현재 위치',th:'ตำแหน่งของฉัน',vi:'Vị trí của tôi',id:'Lokasi saya',es:'Mi ubicación',fr:'Ma position',ja:'現在地'}).forEach(([l,v])=>T[l].here=v);
+Object.entries({en:'Address search is not responding. Try again, or pick from the list.','zh-Hans':'地址搜索暂无响应。请重试，或从列表中选择。','zh-Hant':'地址搜尋暫無回應。請重試，或從清單中選擇。',ko:'주소 검색이 응답하지 않습니다. 다시 시도하거나 목록에서 선택하세요.',th:'ระบบค้นหาที่อยู่ไม่ตอบสนอง ลองอีกครั้งหรือเลือกจากรายการ',vi:'Tìm địa chỉ không phản hồi. Hãy thử lại hoặc chọn trong danh sách.',id:'Pencarian alamat tidak merespons. Coba lagi atau pilih dari daftar.',es:'La búsqueda de direcciones no responde. Inténtalo de nuevo o elige de la lista.',fr:'La recherche d’adresses ne répond pas. Réessayez ou choisissez dans la liste.',ja:'住所検索の応答がありません。もう一度試すか、一覧から選んでください。'}).forEach(([l,v])=>T[l].down=v);
+// Straight-line km between two points.
+function km(a,b){const r=Math.PI/180,x=Math.sin((b.lat-a.lat)*r/2),y=Math.sin((b.lon-a.lon)*r/2);return 12742*Math.asin(Math.sqrt(x*x+Math.cos(a.lat*r)*Math.cos(b.lat*r)*y*y))}
+// Fare area of any point: that of the nearest known point, if one is close enough.
+function areaOf(p){let best=null,d=1e9;for(const q of ANCHORS){const k=km(p,q);if(k<d){d=k;best=q}}return d<(best.area==='okinawa'?25:12)?best.area:null}
+// Meter: slow minutes count as extra distance; every started unit adds ¥100.
+function meter(A,dist,slowMin){const m=dist*1000+slowMin*60/A.sec*A.inc,over=m-A.base[0]*1000;return A.base[1]+(over>0?Math.ceil(over/A.inc-1e-9)*100:0)}
+function japanNow(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'numeric',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,+x.value]));return{md:p.month*100+p.day,hour:p.hour}}
+function estimate(area,dist,real,night,md){
+  const A=AREAS[area],slow=Math.min(dist,25),winter=!!A.winter&&(md>=1210||md<=326);
+  const up=(night||winter)?1.2:1,r10=x=>Math.round(x/10)*10;
+  const mid=meter(A,dist,slow*.8),flat=meter(A,dist,0);
+  let lo=meter(A,real?dist:dist*.92,0)*(night?1.2:1);
+  if(A.long&&lo>A.long)lo=A.long+(lo-A.long)*.9; // 10% off above ¥9,000 at many Kyoto and Osaka companies
+  const hi=meter(A,dist*(real?1.05:1.1),slow*1.4)*up;
+  return{total:Math.round(mid*up/100)*100,lo:Math.floor(lo/100)*100,hi:Math.ceil(hi/100)*100,
+    parts:{start:A.base[1],dist:flat-A.base[1],slow:mid-flat,extra:r10(mid*up)-mid},winter:winter&&!night,night};
+}
+function flatFare(a,b,night){
+  for(const[x,y]of[[a,b],[b,a]])if((x.ward==='HND'||x.ward==='NRT')&&FLAT[y.ward])return FLAT[y.ward][(x.ward==='HND'?1:3)+(night?1:0)]||0;
+  return 0;
+}
+
+const $=i=>document.getElementById(i),yen=n=>'¥'+n.toLocaleString('en-US'),fill=(s,o)=>s.replace(/\{(\w)\}/g,(_,k)=>o[k]);
+const byId=i=>PLACES.find(p=>p.id===i),KEY='jp-taxi-1';
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+const guess=()=>{for(const l of navigator.languages||['en']){if(/^zh/i.test(l))return/hant|tw|hk|mo/i.test(l)?'zh-Hant':'zh-Hans';const s=l.slice(0,2);if(LANGS[s])return s}return'en'};
+let lang=LANGS[saved.lang]?saved.lang:guess(),jp=japanNow(),night=typeof saved.night==='boolean'&&!LIVE?saved.night:jp.hour>=22||jp.hour<5,say=0,route=null,job=0;
+const sel={from:byId(saved.from)||byId('hnd'),to:byId(saved.to)||byId('shinjuku')};
+const t=k=>T[lang][k],name=p=>p.gps?t('here'):p.n[LANGS[lang][1]]||p.n[0];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({lang,night,from:sel.from.id,to:sel.to.id}))}catch{}};
+
+function draw(){
+  document.documentElement.lang=lang;$('lang').setAttribute('aria-label',t('lang'));
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  $('from').value=name(sel.from);$('to').value=name(sel.to);$('from').placeholder=$('to').placeholder=t('ph');
+  $('ta').textContent=name(sel.from);$('tb').textContent=name(sel.to);
+  $('day').setAttribute('aria-pressed',!night);$('night').setAttribute('aria-pressed',night);
+  const ja=sel.to.gps?'':sel.to.n[4]||sel.to.n[0];
+  $('say').textContent=[ja+'までお願いします。',ja+'まで、だいたいいくらですか？','クレジットカードは使えますか？'][say];
+  document.querySelectorAll('[data-say]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.say===say));
+  const A=Object.entries(AREAS);
+  $('rates').innerHTML=A.map(([,a])=>`<tr><td><a href="${a.src}">${a.n[LANGS[lang][1]]}</a><small>${fill(t('since'),{d:a.from})}</small></td><td>${yen(a.base[1])}<small>${a.base[0]} km</small></td><td>${a.inc} m</td><td>${Math.floor(a.sec/60)}:${String(a.sec%60).padStart(2,'0')}</td></tr>`).join('');
+  result();save();
+}
+function result(){
+  const a=sel.from,b=sel.to,line=km(a,b),area=a.area,msg=line<.05?t('same'):!area?t('none'):'';
+  for(const i of['about','range','bars','dist'])$(i).hidden=!!msg;
+  $('big').classList.toggle('msg',!!msg);
+  const flat=line<.05?0:flatFare(a,b,night);$('flat').hidden=!flat;if(flat)$('flatv').textContent=fill(t('flat'),{f:yen(flat)});
+  if(msg){$('big').textContent=msg;return}
+  const d=route?route.km:line*1.3,min=Math.max(route?route.min:0,d<25?d*2.9:72+(d-25)*1.1),e=estimate(area,d,!!route,night,jp.md),p=e.parts;
+  $('big').textContent=yen(e.total);$('range').textContent=fill(t('range'),{a:yen(e.lo),b:yen(e.hi)});
+  $('dist').textContent=`${d<10?d.toFixed(1):Math.round(d)} ${t('km')}, ${Math.max(1,Math.round(min))} ${t('min')}. ${t(route?'road':'approx')}`;
+  const rows=[['start',p.start],['dist',p.dist],['slow',p.slow],[e.winter?'winter':'nightx',p.extra]].filter(r=>r[1]>0),mx=Math.max(...rows.map(r=>r[1]));
+  $('bars').innerHTML=rows.map(r=>`<div><span>${t(r[0])}</span><i style="width:${r[1]/mx*100}%"></i><b>${yen(r[1])}</b></div>`).join('');
+}
+async function changed(){
+  route=null;const n=++job;draw();
+  const a=sel.from,b=sel.to;if(!LIVE||!a.area||km(a,b)<.05)return;
+  try{const r=await(await fetch(`https://routing.openstreetmap.de/routed-car/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=false`,{signal:AbortSignal.timeout(9000)})).json();
+    if(n===job&&r.code==='Ok'){route={km:r.routes[0].distance/1000,min:r.routes[0].duration/60};result()}}catch{} // keeps the straight-line estimate
+}
+function ward(q){const s=[q.district,q.city,q.county,q.locality,q.name].filter(Boolean).join(' ');if(/\bDaiba\b|台場/.test(s))return'Daiba';for(const w in FLAT)if(w!=='Daiba'&&[q.district,q.city,q.county].some(x=>x&&(x===w||x===w+' City'||x===FLAT[w][0]+'区')))return w;return''}
+function toPlace(f){const q=f.properties,[lon,lat]=f.geometry.coordinates,main=q.name||[q.street,q.housenumber].filter(Boolean).join(' ')||q.city||'?',p={lat,lon,osm:q.osm_type+q.osm_id,n:[main],sub:[q.street,q.district,q.city,q.state].filter((x,i,s)=>x&&x!==main&&s.indexOf(x)===i).join(', ')};p.area=areaOf(p);p.ward=p.area==='tokyo'?ward(q):'';
+  for(const a of['hnd','nrt'])if(km(p,byId(a))<2.6&&/air|空港|terminal|ターミナル/i.test(main))p.ward=byId(a).ward;return p}
+async function getPhoton(path){for(let i=0;;i++)try{const r=await fetch('https://photon.komoot.io/'+path,{signal:AbortSignal.timeout(6000)});if(!r.ok)throw 0;return(await r.json()).features}catch(e){if(i)throw e;await new Promise(f=>setTimeout(f,1200))}} // one retry
+async function photon(q,l){return(await getPhoton(`api/?q=${encodeURIComponent(q)}&limit=10&lang=${l}&bbox=122,24,146,46`)).map(toPlace)}
+
+function combo(id){
+  const inp=$(id),ul=$(id+'-l');let items=[],at=-1,timer,seq=0,typed='';
+  const norm=s=>s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\s・（）()'’-]/g,'');
+  const close=()=>{seq++;clearTimeout(timer);ul.hidden=true;at=-1;inp.setAttribute('aria-expanded',false);inp.removeAttribute('aria-activedescendant')};
+  const mark=()=>{[...ul.children].forEach((li,i)=>li.setAttribute('aria-selected',i===at));if(at>=0){inp.setAttribute('aria-activedescendant',id+'-'+at);ul.children[at].scrollIntoView({block:'nearest'})}};
+  const list=note=>{ul.replaceChildren(...items.map((p,i)=>{const li=document.createElement('li'),s=document.createElement('small');li.id=id+'-'+i;li.role='option';li.textContent=name(p);s.textContent=p.sub||(p.area?AREAS[p.area].n[LANGS[lang][1]]:'');if(s.textContent)li.append(s);li.onpointerdown=e=>e.preventDefault();li.onclick=()=>pick(p);return li}));
+    if(!items.length||note){const li=document.createElement('li');li.className='no';li.textContent=note||t('noresult');ul.append(li)}ul.hidden=false;inp.setAttribute('aria-expanded',true);at=typed&&items.length?0:-1;mark()};
+  const pick=p=>{const q=typed;close();sel[id]=p;route=null;inp.blur();changed();
+    // Japanese name for the driver card
+    if(p.osm&&!p.n[4])photon(q,'default').then(r=>{const m=r.find(x=>x.osm===p.osm);if(m){p.n[4]=m.n[0];if(!p.ward)p.ward=m.ward;if(sel[id]===p){const r0=route;draw();route=r0}}}).catch(()=>{})};
+  const search=()=>{typed=inp.value.trim();const q=norm(typed),n=++seq;clearTimeout(timer);
+    const more=LIVE&&typed.length>=(/[^\x00-\x7f]/.test(typed)?2:3);items=PLACES.filter(p=>!q||p.n.some(x=>norm(x).includes(q)));list(more?'…':'');
+    if(more)timer=setTimeout(async()=>{try{const r=await photon(typed,lang==='fr'?'fr':lang==='ja'?'default':'en');if(n!==seq)return;items=items.slice(0,4).concat(r.filter((p,i)=>!items.slice(0,4).some(x=>name(x)===p.n[0])&&r.findIndex(x=>x.n[0]===p.n[0]&&x.sub===p.sub)===i));list()}catch{if(n===seq)list(t('down'))}},450)};
+  inp.onfocus=()=>{inp.select();typed='';items=PLACES;list()};inp.oninput=search;
+  inp.onblur=()=>{close();inp.value=name(sel[id])};
+  inp.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(items.length){at=(at+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;mark()}}else if(e.key==='Enter'){e.preventDefault();if(items[at])pick(items[at])}else if(e.key==='Escape')inp.blur()};
+}
+$('lang').innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');$('lang').value=lang;
+$('lang').onchange=e=>{lang=e.target.value;draw()};
+$('form').onsubmit=e=>e.preventDefault();
+$('swap').onclick=()=>{[sel.from,sel.to]=[sel.to,sel.from];changed()};
+$('day').onclick=()=>{night=false;draw()};$('night').onclick=()=>{night=true;draw()};
+document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>{say=+b.dataset.say;draw()});
+if(LIVE){$('osm').hidden=false;$('gps').hidden=!navigator.geolocation;
+  $('gps').onclick=()=>{const m=$('gpsmsg');m.hidden=false;m.textContent=t('locating');navigator.geolocation.getCurrentPosition(p=>{m.hidden=true;const q={gps:true,lat:p.coords.latitude,lon:p.coords.longitude,n:[]};q.area=areaOf(q);q.ward='';sel.from=q;changed();
+    getPhoton(`reverse?lat=${q.lat}&lon=${q.lon}&lang=default`).then(r=>{const f=r[0];if(f){q.n=[,,,,toPlace(f).n[0]];if(q.area==='tokyo'){q.ward=ward(f.properties)||q.ward;if(sel.from===q||sel.to===q)draw()}}}).catch(()=>{})},()=>{m.textContent=t('gpsfail')},{enableHighAccuracy:true,timeout:12000,maximumAge:60000})}}
+combo('from');combo('to');changed();
+}
+</script></body></html>
